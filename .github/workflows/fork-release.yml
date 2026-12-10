@@ -74,7 +74,8 @@ jobs:
             libghostty_vt_optimize: ReleaseFast
             libghostty_vt_simd: 'true'
           - target: x86_64-pc-windows-msvc
-            os: windows-latest
+            # windows-latest ships an MSVC STL that rejects Zig 0.16's Clang (upstream 33bc1638).
+            os: windows-2022
             name: herdr-windows-x86_64.zip
             libghostty_vt_optimize: ReleaseFast
             libghostty_vt_simd: 'true'
