@@ -644,11 +644,7 @@ fn render_account_usage(
                 false,
             );
         }
-        if let Some(window) = usage
-            .windows
-            .iter()
-            .find(|window| window.resets_at.is_some())
-        {
+        for window in usage.windows.iter().take(2) {
             if let Some(reset) = &window.resets_at {
                 line(
                     &format!(" ↻ {} {}", window.label, local_time(reset, offset)),

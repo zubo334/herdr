@@ -21,6 +21,7 @@ pub struct Config {
     pub codex: ProviderSettings,
     pub claude: ProviderSettings,
     pub zai: ProviderSettings,
+    pub antigravity: ProviderSettings,
 }
 
 impl Default for Config {
@@ -32,6 +33,7 @@ impl Default for Config {
             codex: ProviderSettings::default(),
             claude: ProviderSettings::default(),
             zai: ProviderSettings::default(),
+            antigravity: ProviderSettings::default(),
         }
     }
 }
@@ -66,6 +68,7 @@ impl Config {
             ProviderId::Codex => &self.codex,
             ProviderId::Claude => &self.claude,
             ProviderId::Zai => &self.zai,
+            ProviderId::Antigravity => &self.antigravity,
         }
     }
     pub fn interval_seconds(&self) -> u64 {

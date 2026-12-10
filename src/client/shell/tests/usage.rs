@@ -186,6 +186,29 @@ fn retained_quota_displays_its_original_success_time() {
 }
 
 #[test]
+fn every_visible_limit_shows_its_own_reset_time() {
+    let mut state = ClientShellState::new(ClientShellConfig::from_config(&Config::default()));
+    state.usage_column_collapsed = false;
+    state.set_endpoint_snapshot_for_generation(&ClientEndpointId::Local, 1, Box::new(snapshot()));
+    state.set_pane_surface(surface());
+    let mut value = projection(1, "Z.AI");
+    let usage = value.usage.platforms.get_mut("zai").unwrap();
+    usage.windows[0].resets_at = Some("2026-12-10T06:16:00Z".into());
+    let mut weekly = herdr_usage::Window::new("weekly", "Weekly", 4.0);
+    weekly.resets_at = Some("2026-12-15T12:26:00Z".into());
+    usage.windows.push(weekly);
+    state.set_endpoint_usage(&ClientEndpointId::Local, 1, value);
+    let frame = state.compose(120, 30).unwrap();
+    let text = frame
+        .cells
+        .iter()
+        .map(|cell| cell.symbol.as_str())
+        .collect::<String>();
+    assert!(text.contains("↻ 5h"));
+    assert!(text.contains("↻ Weekly"));
+}
+
+#[test]
 fn usage_is_scoped_to_the_selected_endpoint_and_survives_catalog_reload() {
     use crate::client::endpoint::{ClientEndpointStatus, ProfileId, SavedSshEndpoint};
     let mut state = ClientShellState::new(ClientShellConfig::from_config(&Config::default()));

@@ -1,6 +1,6 @@
 ---
 title: 账户用量
-description: 在此 fork 中查看 Codex、Claude Code 和 Z.AI 的账户配额。
+description: 在此 fork 中查看 Codex、Claude Code、Z.AI 和 Antigravity 的账户配额。
 ---
 
 此 fork 直接通过提供商 API 获取配额，并显示在右侧的 Usage 栏中。
@@ -19,6 +19,11 @@ Herdr 不修改这些凭据，也不使用它们的刷新令牌。
 Z.AI 使用 `Z_AI_API_KEY`。BigModel 中国区域可设置 `region = "bigmodel-cn"`。
 团队范围还需要 `team = true`，以及 `Z_AI_BIGMODEL_ORGANIZATION` 和
 `Z_AI_BIGMODEL_PROJECT`。
+
+Antigravity 通过运行 `agy usage --json` 获取配额，并依次在 `ANTIGRAVITY_CLI_PATH`、
+`PATH`、`%LOCALAPPDATA%\agy\bin` 和 `~/.local/bin` 中查找 agy。登录由 agy 自行管理，
+这些运行的日志写入 `~/.gemini/antigravity-cli/log/herdr-usage.log`。每次获取都会启动
+agy 数秒；不使用时请在 `[antigravity]` 中设置 `enabled = false`。
 
 ## 刷新与显示
 

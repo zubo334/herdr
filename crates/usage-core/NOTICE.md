@@ -19,10 +19,15 @@ Reference paths:
 - Sources/CodexBarCore/Providers/Claude/ClaudeConfigPaths.swift
 - Sources/CodexBarCore/Resources/Plugins/zai.js
 - Sources/CodexBarCore/Providers/Zai/ZaiSettingsReader.swift
+- Sources/CodexBarCore/Providers/Antigravity/AntigravityQuotaSummaryParser.swift
+- Sources/CodexBarCore/Providers/Antigravity/AntigravityStatusProbe.swift
 
-This port implements direct OAuth/API quota collection. Browser automation,
-interactive CLI/PTY probes, account switching, and local cost-log scanning are
-not part of its collection path. Shared Codex and Claude CLI credentials remain
-read-only, matching the reference's native credential ownership policy.
+This port implements direct OAuth/API quota collection. Antigravity has no
+readable shared credential, so its quotas come from the non-interactive
+`agy usage --json` report, which keeps login and token refresh inside agy.
+Browser automation, interactive CLI/PTY probes, account switching, and local
+cost-log scanning are not part of its collection path. Shared Codex and Claude
+CLI credentials remain read-only, matching the reference's native credential
+ownership policy.
 
 Herdr-specific integration is licensed under the repository's Apache-2.0 license.

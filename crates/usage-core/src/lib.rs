@@ -9,7 +9,7 @@ mod model;
 pub mod providers;
 
 pub use config::{Config, ProviderSettings};
-pub use credentials::{Credential, Environment, SecureStoreReader};
+pub use credentials::{CommandRunner, Credential, Environment, SecureStoreReader};
 pub use http::{HttpResponse, HttpTransport, ReqwestTransport};
 pub use model::{
     Allowance, Credits, ErrorKind, ProviderId, ProviderUsage, UsageError, UsageSnapshot, Window,

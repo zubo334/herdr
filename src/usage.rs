@@ -101,7 +101,65 @@ pub(crate) fn environment() -> io::Result<herdr_usage::Environment> {
         .ok_or_else(|| io::Error::other("Could not resolve user home"))?;
     let mut env = herdr_usage::Environment::system(home);
     env.secure_store = Some(crate::platform::read_usage_secure_store);
+    env.command_runner = Some(run_usage_command);
     Ok(env)
+}
+
+/// Raw CLI output never reaches the user; failures map to fixed messages.
+fn run_usage_command(
+    program: &Path,
+    args: &[&str],
+    env: &[(&str, &str)],
+    timeout: std::time::Duration,
+) -> Result<Vec<u8>, herdr_usage::UsageError> {
+    use herdr_usage::{ErrorKind, UsageError};
+    const MAX_OUTPUT: u64 = 1024 * 1024;
+    let mut child = crate::noninteractive_process::command(program)
+        .args(args)
+        .envs(env.iter().copied())
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .map_err(|_| UsageError::new(ErrorKind::Configuration, "Could not start the CLI"))?;
+    let stdout = child.stdout.take();
+    let (sender, receiver) = std::sync::mpsc::channel();
+    // A descendant that keeps the pipe open must not block collection past the deadline.
+    std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        if let Some(stdout) = stdout {
+            let _ = stdout.take(MAX_OUTPUT + 1).read_to_end(&mut bytes);
+        }
+        let _ = sender.send(bytes);
+    });
+    let deadline = std::time::Instant::now() + timeout;
+    let timed_out = || UsageError::new(ErrorKind::Network, "CLI usage report timed out");
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) if std::time::Instant::now() < deadline => {
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(timed_out());
+            }
+        }
+    };
+    let bytes = receiver
+        .recv_timeout(deadline.saturating_duration_since(std::time::Instant::now()))
+        .map_err(|_| timed_out())?;
+    if !status.success() {
+        return Err(UsageError::new(
+            ErrorKind::Api,
+            "CLI usage report failed; run the CLI to check its login",
+        ));
+    }
+    if bytes.len() as u64 > MAX_OUTPUT {
+        return Err(UsageError::parse("CLI usage report exceeds 1 MiB"));
+    }
+    Ok(bytes)
 }
 
 pub(crate) fn fetch(

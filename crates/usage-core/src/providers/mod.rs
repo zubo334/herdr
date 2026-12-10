@@ -1,8 +1,10 @@
 //! Translated direct-fetch strategies from CodexBar (MIT, Peter Steinberger).
+pub(crate) mod antigravity;
 pub(crate) mod claude;
 pub(crate) mod codex;
 pub(crate) mod zai;
 
+pub use antigravity::Antigravity;
 pub use claude::Claude;
 pub use codex::Codex;
 pub use zai::Zai;
@@ -10,8 +12,8 @@ pub use zai::Zai;
 use crate::{model, UsageError, UsageProvider};
 use serde_json::Value;
 
-pub fn registry() -> [&'static dyn UsageProvider; 3] {
-    [&Codex, &Claude, &Zai]
+pub fn registry() -> [&'static dyn UsageProvider; 4] {
+    [&Codex, &Claude, &Zai, &Antigravity]
 }
 
 fn finite(value: Option<&Value>) -> Option<f64> {

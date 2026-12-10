@@ -10,11 +10,15 @@ use time::{format_description::well_known::Rfc3339, OffsetDateTime};
 
 /// An injected environment keeps tests and other applications' accounts isolated.
 pub type SecureStoreReader = fn(&str) -> Option<Vec<u8>>;
+/// Runs a CLI that owns its own login without stdin or a console, returning stdout.
+pub type CommandRunner =
+    fn(&Path, &[&str], &[(&str, &str)], std::time::Duration) -> Result<Vec<u8>, UsageError>;
 
 pub struct Environment {
     pub home: PathBuf,
     pub values: BTreeMap<String, String>,
     pub secure_store: Option<SecureStoreReader>,
+    pub command_runner: Option<CommandRunner>,
 }
 
 impl Environment {
@@ -36,6 +40,9 @@ impl Environment {
             "ZHIPU_API_KEY",
             "ZHIPUAI_API_KEY",
             "GLM_API_KEY",
+            "ANTIGRAVITY_CLI_PATH",
+            "LOCALAPPDATA",
+            "PATH",
         ];
         Self {
             home,
@@ -44,6 +51,7 @@ impl Environment {
                 .filter_map(|key| std::env::var(key).ok().map(|value| ((*key).into(), value)))
                 .collect(),
             secure_store: None,
+            command_runner: None,
         }
     }
     pub fn get(&self, key: &str) -> Option<&str> {
@@ -439,4 +447,36 @@ pub(crate) fn zai(config: &Config, env: &Environment) -> Result<Credential, Usag
     );
     credential.owner_key = fingerprint(ProviderId::Zai, &scope, &token, None);
     Ok(credential)
+}
+
+/// agy owns and refreshes its login, so the credential is only the executable path.
+pub(crate) fn antigravity(env: &Environment) -> Result<Credential, UsageError> {
+    let path = match env.get("ANTIGRAVITY_CLI_PATH") {
+        Some(path) => Some(PathBuf::from(path)).filter(|path| path.is_file()),
+        None => env
+            .get("PATH")
+            .into_iter()
+            .flat_map(std::env::split_paths)
+            .chain([
+                env.get("LOCALAPPDATA")
+                    .map(PathBuf::from)
+                    .unwrap_or_else(|| env.home.join("AppData").join("Local"))
+                    .join("agy")
+                    .join("bin"),
+                env.home.join(".local").join("bin"),
+            ])
+            .flat_map(|dir| [dir.join("agy.exe"), dir.join("agy")])
+            .find(|path| path.is_file()),
+    }
+    .ok_or_else(|| {
+        UsageError::new(
+            ErrorKind::MissingCredentials,
+            "Install the Antigravity CLI (agy) to read its quotas",
+        )
+    })?;
+    Ok(token_override(
+        ProviderId::Antigravity,
+        &path.to_string_lossy(),
+        "agy",
+    ))
 }

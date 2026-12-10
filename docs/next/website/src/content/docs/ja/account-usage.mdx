@@ -1,6 +1,6 @@
 ---
 title: アカウント使用量
-description: この fork で Codex、Claude Code、Z.AI のアカウント上限を確認する。
+description: この fork で Codex、Claude Code、Z.AI、Antigravity のアカウント上限を確認する。
 ---
 
 この fork はプロバイダーの API から使用量を取得し、右側の Usage カラムに表示する。
@@ -21,6 +21,11 @@ Herdr はこれらの認証情報を変更せず、更新トークンも交換�
 Z.AI は `Z_AI_API_KEY` を使用する。
 BigModel China を使う場合は `region = "bigmodel-cn"` を指定する。
 チームの使用量には `team = true` と `Z_AI_BIGMODEL_ORGANIZATION`、`Z_AI_BIGMODEL_PROJECT` の両方が必要である。
+
+Antigravity は `agy usage --json` を実行して取得する。
+agy は `ANTIGRAVITY_CLI_PATH`、`PATH`、`%LOCALAPPDATA%\agy\bin`、`~/.local/bin` の順に探す。
+ログインは agy が管理し、この実行のログは `~/.gemini/antigravity-cli/log/herdr-usage.log` に書かれる。
+取得のたびに agy が数秒起動するため、使わない場合は `[antigravity]` に `enabled = false` を指定する。
 
 ## 更新と表示
 

@@ -5,7 +5,7 @@ upstream 同期時はここに示す機能を維持し、統合箇所が変わ�
 
 ## 1. Account Usage カラム
 
-右側の Usage カラムで Codex、Claude Code、Z.AI のアカウント使用量を表示する。
+右側の Usage カラムで Codex、Claude Code、Z.AI、Antigravity のアカウント使用量を表示する。
 サーバーが Rust プロバイダーで使用量を取得し、既存の account-usage.json を更新する。
 描画時はサーバーが保持するスナップショットを読み、ファイル読み込みや API 呼び出しを行わない。
 
@@ -32,6 +32,7 @@ MIT の著作権表示とライセンス全文を同クレートに保持する�
 | Codex | 既存の Codex OAuth 認証ファイル | ChatGPT の使用量 API |
 | Claude Code | 既存の OAuth 認証ファイル、または既定の macOS Keychain | Anthropic の使用量 API |
 | Z.AI | API キー | Global または BigModel China の上限 API |
+| Antigravity | agy が管理するログイン | `agy usage --json` の出力 |
 
 認証情報は読み取り専用とし、Codex と Claude の CLI が管理する更新トークンを使用量取得のために交換しない。
 期限切れの場合は CLI 側でログインを更新する。

@@ -17,11 +17,13 @@ pub(super) fn command() -> Command {
                 .about("Fetch quotas through provider OAuth/API credentials and print JSON")
                 .arg(path("config", "Read a usage.toml configuration"))
                 .arg(path("cache", "Use this account-usage.json path"))
-                .arg(
-                    Arg::new("provider")
-                        .long("provider")
-                        .value_parser(["all", "codex", "claude", "zai"]),
-                )
+                .arg(Arg::new("provider").long("provider").value_parser([
+                    "all",
+                    "codex",
+                    "claude",
+                    "zai",
+                    "antigravity",
+                ]))
                 .arg(
                     Arg::new("write-cache")
                         .long("write-cache")
@@ -97,6 +99,7 @@ pub(super) fn run(args: &[String]) -> io::Result<i32> {
                 config.codex.enabled = provider == "codex";
                 config.claude.enabled = provider == "claude";
                 config.zai.enabled = provider == "zai";
+                config.antigravity.enabled = provider == "antigravity";
             }
             let previous = crate::usage::read_cache(&cache).unwrap_or_default();
             let mut snapshot = if config.enabled {

@@ -46,12 +46,14 @@ fn env() -> Environment {
         home: std::env::temp_dir().join("herdr-usage-no-real-home"),
         values: BTreeMap::new(),
         secure_store: None,
+        command_runner: None,
     }
 }
 fn config() -> Config {
     let mut config = Config::default();
     config.claude.enabled = false;
     config.zai.enabled = false;
+    config.antigravity.enabled = false;
     config.codex.endpoint = Some("https://usage.test/codex".into());
     config
 }
@@ -566,4 +568,89 @@ fn claude_credentials_respect_millisecond_expiry_and_never_query_keychain_for_cu
         Some(|_| panic!("custom profiles must not read the default account Keychain"));
     config.claude.credential_file = None;
     assert!(providers::Claude.credentials(&config, &env).is_err());
+}
+
+fn agy_report() -> Value {
+    json!({"status":"SUCCESS","command":{"name":"usage","data":{"groups":[
+        {"name":"Claude and GPT models","buckets":[
+            {"id":"3p-weekly","window":"weekly","remaining_fraction":1},
+            {"id":"3p-5h","window":"5h","remaining_fraction":0.75,"reset_time":"2026-12-10T06:00:00Z"}]},
+        {"name":"Gemini Models","buckets":[
+            {"id":"gemini-weekly","window":"weekly","remaining_fraction":0.95,"reset_time":"2026-12-15T12:26:57Z"},
+            {"id":"gemini-5h","window":"5h","remaining_fraction":0.5,"reset_time":"2026-12-10T06:16:42Z"},
+            {"id":"gemini-off","disabled":true,"remaining_fraction":0},
+            {"id":"gemini-unknown","window":"5h"}]}]}}})
+}
+
+#[test]
+fn antigravity_report_puts_default_models_first_and_keeps_weekly_resets() {
+    let usage = providers::antigravity::parse(&agy_report()).unwrap();
+    let rows: Vec<_> = usage
+        .windows
+        .iter()
+        .map(|window| {
+            (
+                window.id.as_str(),
+                window.label.as_str(),
+                window.used_percent.round(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            ("session", "5h", 50.0),
+            ("weekly", "Weekly", 5.0),
+            ("3p-5h", "Claude/GPT 5h", 25.0),
+            ("3p-weekly", "Claude/GPT weekly", 0.0),
+        ]
+    );
+    assert_eq!(usage.weekly_resets.as_deref(), Some("2026-12-15T12:26:57Z"));
+    assert!(
+        usage.partial,
+        "a bucket without a fraction is unknown, not zero"
+    );
+    assert!(
+        providers::antigravity::parse(&json!({"status":"ERROR","command":{"name":"usage"}}))
+            .is_err()
+    );
+}
+
+#[test]
+fn antigravity_runs_only_the_located_cli_usage_subcommand() {
+    let root = Temp::new();
+    let agy = root.0.join("agy");
+    std::fs::write(&agy, "").unwrap();
+    let mut env = env();
+    env.values
+        .insert("ANTIGRAVITY_CLI_PATH".into(), agy.to_string_lossy().into());
+    env.command_runner = Some(|program, args, vars, _| {
+        assert!(program.ends_with("agy"));
+        assert!(args[1].ends_with("herdr-usage.log"));
+        assert_eq!(&args[2..], ["usage", "--json"]);
+        assert_eq!(vars, [("AGY_CLI_DISABLE_AUTO_UPDATE", "true")]);
+        Ok(serde_json::to_vec(&agy_report()).unwrap())
+    });
+    let mut config = config();
+    config.codex.enabled = false;
+    config.antigravity.enabled = true;
+    let snapshot = collect(
+        &config,
+        &env,
+        &UsageSnapshot::default(),
+        &Mock::new(vec![]),
+        now(),
+    );
+    assert_eq!(snapshot.platforms["antigravity"].windows.len(), 4);
+    env.values.insert(
+        "ANTIGRAVITY_CLI_PATH".into(),
+        root.0.join("missing").to_string_lossy().into(),
+    );
+    assert_eq!(
+        providers::Antigravity
+            .credentials(&config, &env)
+            .unwrap_err()
+            .kind,
+        ErrorKind::MissingCredentials
+    );
 }

@@ -1,6 +1,6 @@
 ---
 title: Account usage
-description: View Codex, Claude Code, and Z.AI account quotas in this fork.
+description: View Codex, Claude Code, Z.AI, and Antigravity account quotas in this fork.
 ---
 
 This fork collects account quotas directly through provider APIs and shows them
@@ -23,6 +23,12 @@ Z.AI uses `Z_AI_API_KEY`. BigModel China also supports its compatible environmen
 and key-file sources. Put `region = "bigmodel-cn"` in the Z.AI configuration to
 select that region. Team scope needs `team = true` and both
 `Z_AI_BIGMODEL_ORGANIZATION` and `Z_AI_BIGMODEL_PROJECT`.
+
+Antigravity runs `agy usage --json` from `ANTIGRAVITY_CLI_PATH`, `PATH`,
+`%LOCALAPPDATA%\agy\bin`, or `~/.local/bin`. agy keeps its own login, and its
+log for these runs is `~/.gemini/antigravity-cli/log/herdr-usage.log`. Each run
+starts agy for a few seconds, so set `[antigravity] enabled = false` if you do
+not use it.
 
 ## Refresh and display
 
@@ -64,4 +70,5 @@ offline JSON cache. The interactive dashboard closes with q/Esc and scrolls with
 arrows, j/k or PageUp/PageDown.
 
 The provider implementation is a Rust port of CodexBar's direct OAuth/API
-strategies under its MIT license. Browser and chat-command probes are not used.
+strategies and its agy usage-report parser under its MIT license. Browser and
+chat-command probes are not used.

@@ -16,6 +16,7 @@ The provider implementation is adapted from CodexBar at commit
 | Codex | `$CODEX_HOME/auth.json` or `~/.codex/auth.json` | ChatGPT OAuth quota API |
 | Claude Code | `CLAUDE_SECURESTORAGE_CONFIG_DIR`, then `CLAUDE_CONFIG_DIR`, otherwise `~/.claude/.credentials.json`; default macOS Keychain item when available without prompting | Anthropic OAuth quota API |
 | Z.AI | `Z_AI_API_KEY` | Global or BigModel China quota API |
+| Antigravity | agy's own login | `agy usage --json` report |
 
 Codex and Claude CLI credentials remain read-only. Expired credentials require
 the owning CLI to refresh its login. API keys for ordinary OpenAI/Anthropic API
