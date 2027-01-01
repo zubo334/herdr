@@ -1,6 +1,6 @@
 ---
 title: アカウント使用量
-description: この fork で Codex、Claude Code、Z.AI、Antigravity のアカウント上限を確認する。
+description: この fork で Codex、Claude Code、Z.AI、Antigravity、OpenCode Go のアカウント上限を確認する。
 ---
 
 この fork はプロバイダーの API から使用量を取得し、右側の Usage カラムに表示する。
@@ -26,6 +26,12 @@ Antigravity は `agy usage --json` を実行して取得する。
 agy は `ANTIGRAVITY_CLI_PATH`、`PATH`、`%LOCALAPPDATA%\agy\bin`、`~/.local/bin` の順に探す。
 ログインは agy が管理し、この実行のログは `~/.gemini/antigravity-cli/log/herdr-usage.log` に書かれる。
 取得のたびに agy が数秒起動するため、使わない場合は `[antigravity]` に `enabled = false` を指定する。
+
+OpenCode Go は `OPENCODE_API_KEY` が設定されていればそれを使用する。
+未設定の場合は、opencode が `XDG_DATA_HOME/opencode` または `~/.local/share/opencode` の `opencode.db` に保存したログインを使用する。
+OpenCode Go 専用のログインがあれば、汎用のログインより優先する。
+`OPENCODE_DB` でこのファイルを変更でき、古いインストールでは `auth.json` を読む。
+ログインの期限が切れた場合は opencode を起動して更新する。
 
 ## 更新と表示
 

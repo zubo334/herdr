@@ -10,6 +10,7 @@ pub enum ProviderId {
     Claude,
     Zai,
     Antigravity,
+    OpenCodeGo,
 }
 
 impl ProviderId {
@@ -19,6 +20,7 @@ impl ProviderId {
             Self::Claude => "claude",
             Self::Zai => "zai",
             Self::Antigravity => "antigravity",
+            Self::OpenCodeGo => "opencodego",
         }
     }
     pub fn label(self) -> &'static str {
@@ -27,6 +29,7 @@ impl ProviderId {
             Self::Claude => "Claude Code",
             Self::Zai => "Z.AI",
             Self::Antigravity => "Antigravity",
+            Self::OpenCodeGo => "OpenCode Go",
         }
     }
 }

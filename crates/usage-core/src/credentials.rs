@@ -41,6 +41,9 @@ impl Environment {
             "ZHIPUAI_API_KEY",
             "GLM_API_KEY",
             "ANTIGRAVITY_CLI_PATH",
+            "OPENCODE_API_KEY",
+            "OPENCODE_DB",
+            "XDG_DATA_HOME",
             "LOCALAPPDATA",
             "PATH",
         ];
@@ -479,4 +482,138 @@ pub(crate) fn antigravity(env: &Environment) -> Result<Credential, UsageError> {
         &path.to_string_lossy(),
         "agy",
     ))
+}
+
+/// opencode owns and refreshes its login; Herdr only reads it, never rewrites it.
+pub(crate) fn opencodego(config: &Config, env: &Environment) -> Result<Credential, UsageError> {
+    if let Some(key) = env.get("OPENCODE_API_KEY") {
+        return Ok(token_override(ProviderId::OpenCodeGo, key, "environment"));
+    }
+    let missing = || {
+        UsageError::new(
+            ErrorKind::MissingCredentials,
+            "Log in with opencode or set OPENCODE_API_KEY to read OpenCode Go quotas",
+        )
+    };
+    let dir = env
+        .get("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .unwrap_or_else(|| env.home.join(".local").join("share"))
+        .join("opencode");
+    let db = match env.get("OPENCODE_DB").unwrap_or("opencode.db") {
+        ":memory:" => return Err(missing()),
+        name => dir.join(name),
+    };
+    let (path, login) = match opencode_db_login(&db)? {
+        Some(login) => (db, login.ok_or_else(missing)?),
+        None => {
+            let path = dir.join("auth.json");
+            if !path.is_file() {
+                return Err(missing());
+            }
+            let login = read_json(&path)?
+                .get("opencode-go")
+                .filter(|entry| entry.get("type").and_then(Value::as_str) == Some("api"))
+                .cloned()
+                .ok_or_else(missing)?;
+            (path, login)
+        }
+    };
+    let token_at = |key| {
+        string_at(&login, &[key])
+            .filter(|token| {
+                !token
+                    .chars()
+                    .any(|ch| ch.is_whitespace() || ch.is_control())
+            })
+            .ok_or_else(opencode_unreadable)
+    };
+    let (token, expires_at) = match login.get("type").and_then(Value::as_str) {
+        Some("key" | "api") => (token_at("key")?, None),
+        Some("oauth") => {
+            let expires_ms = login
+                .get("expires")
+                .and_then(Value::as_i64)
+                .filter(|ms| *ms >= 0)
+                .ok_or_else(opencode_unreadable)?;
+            (token_at("access")?, Some(expires_ms / 1000))
+        }
+        _ => return Err(opencode_unreadable()),
+    };
+    let stable_secret = string_at(&login, &["refresh"]).unwrap_or_else(|| token.clone());
+    Ok(Credential {
+        owner_key: fingerprint(
+            ProviderId::OpenCodeGo,
+            &format!(
+                "{}:{}",
+                path.display(),
+                config.opencodego.endpoint.as_deref().unwrap_or("native")
+            ),
+            &stable_secret,
+            None,
+        ),
+        token,
+        account_id: None,
+        account: None,
+        plan: None,
+        expires_at,
+        require_expiry: false,
+        expiry_margin_seconds: 0,
+    })
+}
+
+/// `None` without a v2 credential table. An existing table, even an empty one after
+/// logout, supersedes the legacy auth.json so a stale key never comes back.
+fn opencode_db_login(path: &Path) -> Result<Option<Option<Value>>, UsageError> {
+    use rusqlite::{Connection, OpenFlags};
+    if !path.is_file() {
+        return Ok(None);
+    }
+    let read = || -> rusqlite::Result<Option<Vec<(String, String)>>> {
+        let db = Connection::open_with_flags(
+            path,
+            OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+        )?;
+        db.busy_timeout(std::time::Duration::from_millis(250))?;
+        let has_table: bool = db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'credential')",
+            [],
+            |row| row.get(0),
+        )?;
+        if !has_table {
+            return Ok(None);
+        }
+        // A Go-specific login wins over the general opencode login.
+        let mut statement = db.prepare(
+            "SELECT integration_id, value FROM credential
+             WHERE active = 1 AND integration_id IN ('opencode-go', 'opencode')
+             ORDER BY integration_id = 'opencode' LIMIT 2",
+        )?;
+        let rows = statement
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        Ok(Some(rows))
+    };
+    let Some(rows) = read().map_err(|_| opencode_unreadable())? else {
+        return Ok(None);
+    };
+    // Two active logins for the chosen integration are ambiguous; never pick an arbitrary account.
+    if matches!(rows.as_slice(), [first, second] if first.0 == second.0) {
+        return Err(UsageError::new(
+            ErrorKind::Authentication,
+            "opencode has several active logins; log out of the extra ones",
+        ));
+    }
+    rows.first()
+        .map(|(_, value)| serde_json::from_str(value).map_err(|_| opencode_unreadable()))
+        .transpose()
+        .map(Some)
+}
+
+fn opencode_unreadable() -> UsageError {
+    UsageError::new(
+        ErrorKind::Authentication,
+        "The opencode login is unreadable; run opencode to log in again",
+    )
 }

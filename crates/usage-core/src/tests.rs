@@ -54,6 +54,7 @@ fn config() -> Config {
     config.claude.enabled = false;
     config.zai.enabled = false;
     config.antigravity.enabled = false;
+    config.opencodego.enabled = false;
     config.codex.endpoint = Some("https://usage.test/codex".into());
     config
 }
@@ -653,4 +654,94 @@ fn antigravity_runs_only_the_located_cli_usage_subcommand() {
             .kind,
         ErrorKind::MissingCredentials
     );
+}
+
+#[test]
+fn opencodego_keeps_percentage_units_and_both_reset_shapes() {
+    let usage = providers::opencodego::parse(
+        &json!({"usage": {
+            "rolling": {"percent": 0.5, "resetInSec": 15_900},
+            "weekly": {"percent": 80, "resetsAt": "2027-01-18T00:00:00Z"},
+            "monthly": {"percent": "unknown"}
+        }}),
+        now(),
+    )
+    .unwrap();
+    let windows: Vec<_> = usage
+        .windows
+        .iter()
+        .map(|window| (window.id.as_str(), window.used_percent))
+        .collect();
+    assert_eq!(windows, [("session", 0.5), ("weekly", 80.0)]);
+    assert_eq!(
+        usage.windows[0].resets_at.as_deref(),
+        Some("2027-01-15T12:25:00Z")
+    );
+    assert_eq!(
+        usage.windows[1].resets_at.as_deref(),
+        Some("2027-01-18T00:00:00Z")
+    );
+    assert!(usage.partial);
+    assert!(
+        providers::opencodego::parse(&json!({"usage": {"weekly": {"percent": 1}}}), now()).is_err()
+    );
+}
+
+#[test]
+fn opencodego_reads_the_cli_login_without_guessing_between_accounts() {
+    let root = Temp::new();
+    let dir = root.0.join(".local").join("share").join("opencode");
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut env = env();
+    env.home = root.0.clone();
+    let mut config = config();
+    config.codex.enabled = false;
+    config.opencodego.enabled = true;
+    let token = |env: &Environment| {
+        providers::OpenCodeGo
+            .credentials(&config, env)
+            .map(|credential| credential.token)
+    };
+    std::fs::write(
+        dir.join("auth.json"),
+        r#"{"opencode-go":{"type":"api","key":"legacy"}}"#,
+    )
+    .unwrap();
+    assert_eq!(token(&env).unwrap(), "legacy");
+
+    let db = rusqlite::Connection::open(dir.join("opencode.db")).unwrap();
+    db.execute_batch("CREATE TABLE credential (integration_id TEXT, value TEXT, active INTEGER)")
+        .unwrap();
+    // An empty v2 table means logged out, so the stale legacy key must not return.
+    assert_eq!(token(&env).unwrap_err().kind, ErrorKind::MissingCredentials);
+    let insert = |integration: &str, value: &str| {
+        db.execute(
+            "INSERT INTO credential VALUES (?1, ?2, 1)",
+            [integration, value],
+        )
+        .unwrap();
+    };
+    insert(
+        "opencode",
+        r#"{"type":"oauth","access":"general","refresh":"r","expires":1800000000000}"#,
+    );
+    let general = providers::OpenCodeGo.credentials(&config, &env).unwrap();
+    assert_eq!(general.token, "general");
+    assert!(general.check_expiry(now()).is_err());
+    insert("opencode-go", r#"{"type":"key","key":"go"}"#);
+    assert_eq!(token(&env).unwrap(), "go");
+    insert("opencode-go", r#"{"type":"key","key":"other"}"#);
+    assert_eq!(token(&env).unwrap_err().kind, ErrorKind::Authentication);
+
+    env.values
+        .insert("OPENCODE_API_KEY".into(), "environment".into());
+    let transport = Mock::new(vec![(200, json!({"usage": {"rolling": {"percent": 7}}}))]);
+    let snapshot = collect(&config, &env, &UsageSnapshot::default(), &transport, now());
+    assert_eq!(
+        snapshot.platforms["opencodego"].windows[0].used_percent,
+        7.0
+    );
+    let requests = transport.requests.lock().unwrap();
+    assert_eq!(requests[0].0, "https://opencode.ai/zen/go/v1/usage");
+    assert_eq!(requests[0].1["Authorization"], "Bearer environment");
 }

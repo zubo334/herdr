@@ -22,9 +22,17 @@ Reference paths:
 - Sources/CodexBarCore/Providers/Antigravity/AntigravityQuotaSummaryParser.swift
 - Sources/CodexBarCore/Providers/Antigravity/AntigravityStatusProbe.swift
 
+The OpenCode Go provider follows source commit
+785de55b56d4855d747ea06c5257d589a7b2d4ed:
+
+- Sources/CodexBarCore/Providers/OpenCodeGo/OpenCodeGoUsageFetcher.swift
+- Sources/CodexBarCore/Providers/OpenCodeGo/OpenCodeGoLocalUsageReader.swift (CLI credential lookup)
+- Sources/CodexBarCore/Providers/OpenCodeGo/OpenCodeGoSettingsReader.swift
+
 This port implements direct OAuth/API quota collection. Antigravity has no
 readable shared credential, so its quotas come from the non-interactive
 `agy usage --json` report, which keeps login and token refresh inside agy.
+OpenCode Go reads opencode's stored login from its SQLite database read-only.
 Browser automation, interactive CLI/PTY probes, account switching, and local
 cost-log scanning are not part of its collection path. Shared Codex and Claude
 CLI credentials remain read-only, matching the reference's native credential

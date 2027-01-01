@@ -1,6 +1,6 @@
 ---
 title: Account usage
-description: View Codex, Claude Code, Z.AI, and Antigravity account quotas in this fork.
+description: View Codex, Claude Code, Z.AI, Antigravity, and OpenCode Go account quotas in this fork.
 ---
 
 This fork collects account quotas directly through provider APIs and shows them
@@ -29,6 +29,12 @@ Antigravity runs `agy usage --json` from `ANTIGRAVITY_CLI_PATH`, `PATH`,
 log for these runs is `~/.gemini/antigravity-cli/log/herdr-usage.log`. Each run
 starts agy for a few seconds, so set `[antigravity] enabled = false` if you do
 not use it.
+
+OpenCode Go uses `OPENCODE_API_KEY` when set. Otherwise it reuses the login that
+opencode stores in `opencode.db` under `XDG_DATA_HOME/opencode` or
+`~/.local/share/opencode`, preferring an OpenCode Go login over the general one;
+`OPENCODE_DB` overrides that file. Older installs fall back to `auth.json`. When
+the login expires, run opencode to renew it.
 
 ## Refresh and display
 
@@ -70,5 +76,6 @@ offline JSON cache. The interactive dashboard closes with q/Esc and scrolls with
 arrows, j/k or PageUp/PageDown.
 
 The provider implementation is a Rust port of CodexBar's direct OAuth/API
-strategies and its agy usage-report parser under its MIT license. Browser and
+strategies, its agy usage-report parser and its opencode login lookup under its
+MIT license. Browser and
 chat-command probes are not used.

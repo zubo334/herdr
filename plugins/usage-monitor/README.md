@@ -17,8 +17,9 @@ The provider implementation is adapted from CodexBar at commit
 | Claude Code | `CLAUDE_SECURESTORAGE_CONFIG_DIR`, then `CLAUDE_CONFIG_DIR`, otherwise `~/.claude/.credentials.json`; default macOS Keychain item when available without prompting | Anthropic OAuth quota API |
 | Z.AI | `Z_AI_API_KEY` | Global or BigModel China quota API |
 | Antigravity | agy's own login | `agy usage --json` report |
+| OpenCode Go | `OPENCODE_API_KEY`, otherwise opencode's login in `opencode.db` (`XDG_DATA_HOME`, else `~/.local/share/opencode`; `OPENCODE_DB` overrides the file), then the legacy `auth.json` | OpenCode Go usage API |
 
-Codex and Claude CLI credentials remain read-only. Expired credentials require
+Codex, Claude and opencode CLI credentials remain read-only. Expired credentials require
 the owning CLI to refresh its login. API keys for ordinary OpenAI/Anthropic API
 billing are not substituted for subscription OAuth credentials.
 

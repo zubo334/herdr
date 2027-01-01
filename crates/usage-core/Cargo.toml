@@ -8,6 +8,8 @@ description = "Direct account quota providers for Herdr"
 [dependencies]
 base64 = "0.22.1"
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+# OpenCode keeps its CLI login in SQLite; bundled avoids a system libsqlite3 on every target.
+rusqlite = { version = "0.44", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"

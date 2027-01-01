@@ -2,18 +2,20 @@
 pub(crate) mod antigravity;
 pub(crate) mod claude;
 pub(crate) mod codex;
+pub(crate) mod opencodego;
 pub(crate) mod zai;
 
 pub use antigravity::Antigravity;
 pub use claude::Claude;
 pub use codex::Codex;
+pub use opencodego::OpenCodeGo;
 pub use zai::Zai;
 
 use crate::{model, UsageError, UsageProvider};
 use serde_json::Value;
 
-pub fn registry() -> [&'static dyn UsageProvider; 4] {
-    [&Codex, &Claude, &Zai, &Antigravity]
+pub fn registry() -> [&'static dyn UsageProvider; 5] {
+    [&Codex, &Claude, &Zai, &Antigravity, &OpenCodeGo]
 }
 
 fn finite(value: Option<&Value>) -> Option<f64> {
