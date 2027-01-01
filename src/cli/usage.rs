@@ -24,6 +24,7 @@ pub(super) fn command() -> Command {
                     "zai",
                     "antigravity",
                     "opencodego",
+                    "vercel",
                 ]))
                 .arg(
                     Arg::new("write-cache")
@@ -102,6 +103,7 @@ pub(super) fn run(args: &[String]) -> io::Result<i32> {
                 config.zai.enabled = provider == "zai";
                 config.antigravity.enabled = provider == "antigravity";
                 config.opencodego.enabled = provider == "opencodego";
+                config.vercel.enabled = provider == "vercel";
             }
             let previous = crate::usage::read_cache(&cache).unwrap_or_default();
             let mut snapshot = if config.enabled {

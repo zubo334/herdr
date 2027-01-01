@@ -23,6 +23,7 @@ pub struct Config {
     pub zai: ProviderSettings,
     pub antigravity: ProviderSettings,
     pub opencodego: ProviderSettings,
+    pub vercel: ProviderSettings,
 }
 
 impl Default for Config {
@@ -36,6 +37,7 @@ impl Default for Config {
             zai: ProviderSettings::default(),
             antigravity: ProviderSettings::default(),
             opencodego: ProviderSettings::default(),
+            vercel: ProviderSettings::default(),
         }
     }
 }
@@ -72,6 +74,7 @@ impl Config {
             ProviderId::Zai => &self.zai,
             ProviderId::Antigravity => &self.antigravity,
             ProviderId::OpenCodeGo => &self.opencodego,
+            ProviderId::Vercel => &self.vercel,
         }
     }
     pub fn interval_seconds(&self) -> u64 {

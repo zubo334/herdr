@@ -11,6 +11,7 @@ pub enum ProviderId {
     Zai,
     Antigravity,
     OpenCodeGo,
+    Vercel,
 }
 
 impl ProviderId {
@@ -21,6 +22,7 @@ impl ProviderId {
             Self::Zai => "zai",
             Self::Antigravity => "antigravity",
             Self::OpenCodeGo => "opencodego",
+            Self::Vercel => "vercel",
         }
     }
     pub fn label(self) -> &'static str {
@@ -30,6 +32,7 @@ impl ProviderId {
             Self::Zai => "Z.AI",
             Self::Antigravity => "Antigravity",
             Self::OpenCodeGo => "OpenCode Go",
+            Self::Vercel => "Vercel Token Pass",
         }
     }
 }

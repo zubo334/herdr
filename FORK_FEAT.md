@@ -5,7 +5,7 @@ upstream 同期時はここに示す機能を維持し、統合箇所が変わ�
 
 ## 1. Account Usage カラム
 
-右側の Usage カラムで Codex、Claude Code、Z.AI、Antigravity、OpenCode Go のアカウント使用量を表示する。
+右側の Usage カラムで Codex、Claude Code、Z.AI、Antigravity、OpenCode Go、Vercel Token Pass のアカウント使用量を表示する。
 サーバーが Rust プロバイダーで使用量を取得し、既存の account-usage.json を更新する。
 描画時はサーバーが保持するスナップショットを読み、ファイル読み込みや API 呼び出しを行わない。
 
@@ -25,7 +25,7 @@ upstream 同期時はここに示す機能を維持し、統合箇所が変わ�
 
 CodexBar のプロバイダー抽象と直接取得処理を crates/usage-core に移植する。
 参照元は steipete/CodexBar のコミット 7447bc77c2497323d9c41e40164ce705533493c8 である。
-OpenCode Go だけはコミット 785de55b56d4855d747ea06c5257d589a7b2d4ed の実装を参照する。
+OpenCode Go だけはコミット 785de55b56d4855d747ea06c5257d589a7b2d4ed、Vercel Token Pass だけはコミット 4fe80b9893462a85ea3a472f76afdcba2d913a27 の実装を参照する。
 MIT の著作権表示とライセンス全文を同クレートに保持する。
 
 | プロバイダー | 認証情報 | 取得方法 |
@@ -35,6 +35,7 @@ MIT の著作権表示とライセンス全文を同クレートに保持する�
 | Z.AI | API キー | Global または BigModel China の上限 API |
 | Antigravity | agy が管理するログイン | `agy usage --json` の出力 |
 | OpenCode Go | `OPENCODE_API_KEY`、または opencode が `opencode.db` に保存したログイン | OpenCode Go の使用量 API |
+| Vercel Token Pass | `AI_GATEWAY_API_KEY`、または opencode の設定（`opencode.jsonc` / `opencode.json`）の `provider.vercel.options.apiKey` | AI Gateway のクレジット API（`token_pass`） |
 
 認証情報は読み取り専用とし、Codex、Claude、opencode の CLI が管理する更新トークンを使用量取得のために交換しない。
 期限切れの場合は CLI 側でログインを更新する。

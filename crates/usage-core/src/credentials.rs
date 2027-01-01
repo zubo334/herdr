@@ -44,6 +44,8 @@ impl Environment {
             "OPENCODE_API_KEY",
             "OPENCODE_DB",
             "XDG_DATA_HOME",
+            "AI_GATEWAY_API_KEY",
+            "XDG_CONFIG_HOME",
             "LOCALAPPDATA",
             "PATH",
         ];
@@ -616,4 +618,74 @@ fn opencode_unreadable() -> UsageError {
         ErrorKind::Authentication,
         "The opencode login is unreadable; run opencode to log in again",
     )
+}
+
+/// The AI Gateway key opencode keeps in its global config, read-only.
+pub(crate) fn vercel(config: &Config, env: &Environment) -> Result<Credential, UsageError> {
+    if let Some(key) = env.get("AI_GATEWAY_API_KEY") {
+        return Ok(token_override(ProviderId::Vercel, key, "environment"));
+    }
+    let unreadable = || {
+        UsageError::new(
+            ErrorKind::Configuration,
+            "The opencode config is unreadable; check its Vercel provider entry",
+        )
+    };
+    let dir = env
+        .get("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .unwrap_or_else(|| env.home.join(".config"))
+        .join("opencode");
+    for path in [dir.join("opencode.jsonc"), dir.join("opencode.json")] {
+        let text = match std::fs::read_to_string(&path) {
+            Ok(text) if text.len() <= 1024 * 1024 => text,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+            _ => return Err(unreadable()),
+        };
+        let config_json =
+            jsonc_parser::parse_to_ast(&text, &Default::default(), &Default::default())
+                .ok()
+                .and_then(|parsed| parsed.value)
+                .map(Value::from)
+                .ok_or_else(unreadable)?;
+        let Some(key) = config_json.pointer("/provider/vercel/options/apiKey") else {
+            continue;
+        };
+        let key = key
+            .as_str()
+            .filter(|key| {
+                !key.is_empty() && !key.chars().any(|c| c.is_whitespace() || c.is_control())
+            })
+            .ok_or_else(unreadable)?;
+        if key.starts_with('{') {
+            return Err(UsageError::new(
+                ErrorKind::Configuration,
+                "opencode's Vercel key is a {env:} or {file:} reference; set AI_GATEWAY_API_KEY instead",
+            ));
+        }
+        return Ok(Credential {
+            owner_key: fingerprint(
+                ProviderId::Vercel,
+                &format!(
+                    "{}:{}",
+                    path.display(),
+                    config.vercel.endpoint.as_deref().unwrap_or("native")
+                ),
+                key,
+                None,
+            ),
+            token: key.to_owned(),
+            account_id: None,
+            account: None,
+            plan: None,
+            expires_at: None,
+            require_expiry: false,
+            expiry_margin_seconds: 0,
+        });
+    }
+    Err(UsageError::new(
+        ErrorKind::MissingCredentials,
+        "Add a Vercel AI Gateway key to opencode or set AI_GATEWAY_API_KEY to read Token Pass usage",
+    ))
 }

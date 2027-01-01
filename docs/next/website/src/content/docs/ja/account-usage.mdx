@@ -1,6 +1,6 @@
 ---
 title: アカウント使用量
-description: この fork で Codex、Claude Code、Z.AI、Antigravity、OpenCode Go のアカウント上限を確認する。
+description: この fork で Codex、Claude Code、Z.AI、Antigravity、OpenCode Go、Vercel Token Pass のアカウント上限を確認する。
 ---
 
 この fork はプロバイダーの API から使用量を取得し、右側の Usage カラムに表示する。
@@ -32,6 +32,11 @@ OpenCode Go は `OPENCODE_API_KEY` が設定されていればそれを使用す
 OpenCode Go 専用のログインがあれば、汎用のログインより優先する。
 `OPENCODE_DB` でこのファイルを変更でき、古いインストールでは `auth.json` を読む。
 ログインの期限が切れた場合は opencode を起動して更新する。
+
+Vercel Token Pass は `AI_GATEWAY_API_KEY` が設定されていればそれを使用する。
+未設定の場合は、`XDG_CONFIG_HOME/opencode` または `~/.config/opencode` にある opencode の `opencode.jsonc` か `opencode.json` から、`provider.vercel.options.apiKey` の AI Gateway キーを読む。
+5 時間枠、Vercel が返す場合は月の付与額に対する使用量、Token Pass の残りクレジットを表示する。
+Token Pass が有効でないチームではエラーを表示する。
 
 ## 更新と表示
 

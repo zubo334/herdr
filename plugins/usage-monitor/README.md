@@ -18,6 +18,7 @@ The provider implementation is adapted from CodexBar at commit
 | Z.AI | `Z_AI_API_KEY` | Global or BigModel China quota API |
 | Antigravity | agy's own login | `agy usage --json` report |
 | OpenCode Go | `OPENCODE_API_KEY`, otherwise opencode's login in `opencode.db` (`XDG_DATA_HOME`, else `~/.local/share/opencode`; `OPENCODE_DB` overrides the file), then the legacy `auth.json` | OpenCode Go usage API |
+| Vercel Token Pass | `AI_GATEWAY_API_KEY`, otherwise `provider.vercel.options.apiKey` in opencode's `opencode.jsonc` or `opencode.json` (`XDG_CONFIG_HOME`, else `~/.config/opencode`) | AI Gateway credits API (`token_pass`) |
 
 Codex, Claude and opencode CLI credentials remain read-only. Expired credentials require
 the owning CLI to refresh its login. API keys for ordinary OpenAI/Anthropic API

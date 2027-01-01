@@ -1,6 +1,6 @@
 ---
 title: Account usage
-description: View Codex, Claude Code, Z.AI, Antigravity, and OpenCode Go account quotas in this fork.
+description: View Codex, Claude Code, Z.AI, Antigravity, OpenCode Go, and Vercel Token Pass account quotas in this fork.
 ---
 
 This fork collects account quotas directly through provider APIs and shows them
@@ -35,6 +35,13 @@ opencode stores in `opencode.db` under `XDG_DATA_HOME/opencode` or
 `~/.local/share/opencode`, preferring an OpenCode Go login over the general one;
 `OPENCODE_DB` overrides that file. Older installs fall back to `auth.json`. When
 the login expires, run opencode to renew it.
+
+Vercel Token Pass uses `AI_GATEWAY_API_KEY` when set. Otherwise it reads the AI
+Gateway key at `provider.vercel.options.apiKey` in opencode's `opencode.jsonc`
+or `opencode.json` under `XDG_CONFIG_HOME/opencode` or `~/.config/opencode`.
+It shows the fixed 5-hour window, the monthly grant when Vercel reports it, and
+the remaining Token Pass credit. A team without an active Token Pass shows an
+error instead.
 
 ## Refresh and display
 

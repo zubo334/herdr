@@ -1,6 +1,6 @@
 ---
 title: 账户用量
-description: 在此 fork 中查看 Codex、Claude Code、Z.AI、Antigravity 和 OpenCode Go 的账户配额。
+description: 在此 fork 中查看 Codex、Claude Code、Z.AI、Antigravity、OpenCode Go 和 Vercel Token Pass 的账户配额。
 ---
 
 此 fork 直接通过提供商 API 获取配额，并显示在右侧的 Usage 栏中。
@@ -29,6 +29,12 @@ OpenCode Go 优先使用 `OPENCODE_API_KEY`。未设置时，复用 opencode 保
 `XDG_DATA_HOME/opencode` 或 `~/.local/share/opencode` 下 `opencode.db` 中的登录，
 OpenCode Go 专用登录优先于通用登录；`OPENCODE_DB` 可指定该文件，旧版安装则读取
 `auth.json`。登录过期后，请运行 opencode 续期。
+
+Vercel Token Pass 优先使用 `AI_GATEWAY_API_KEY`。未设置时，从
+`XDG_CONFIG_HOME/opencode` 或 `~/.config/opencode` 下 opencode 的 `opencode.jsonc`
+或 `opencode.json` 读取 `provider.vercel.options.apiKey` 中的 AI Gateway 密钥。
+显示固定的 5 小时窗口、Vercel 返回时的月度额度用量，以及 Token Pass 剩余额度。
+没有有效 Token Pass 的团队会显示错误。
 
 ## 刷新与显示
 

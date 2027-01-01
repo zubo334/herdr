@@ -935,6 +935,7 @@ name = "herdr-usage"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "jsonc-parser",
  "reqwest",
  "rusqlite",
  "serde",

@@ -7,6 +7,8 @@ description = "Direct account quota providers for Herdr"
 
 [dependencies]
 base64 = "0.22.1"
+# opencode's config is JSONC.
+jsonc-parser = { version = "0.33.1", default-features = false, features = ["serde_json"] }
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
 # OpenCode keeps its CLI login in SQLite; bundled avoids a system libsqlite3 on every target.
 rusqlite = { version = "0.44", features = ["bundled"] }

@@ -55,6 +55,7 @@ fn config() -> Config {
     config.zai.enabled = false;
     config.antigravity.enabled = false;
     config.opencodego.enabled = false;
+    config.vercel.enabled = false;
     config.codex.endpoint = Some("https://usage.test/codex".into());
     config
 }
@@ -743,5 +744,120 @@ fn opencodego_reads_the_cli_login_without_guessing_between_accounts() {
     );
     let requests = transport.requests.lock().unwrap();
     assert_eq!(requests[0].0, "https://opencode.ai/zen/go/v1/usage");
+    assert_eq!(requests[0].1["Authorization"], "Bearer environment");
+}
+
+#[test]
+fn vercel_token_pass_caps_the_five_hour_window_by_monthly_credit() {
+    let active = json!({"remaining": "12.34", "resets_at": "2026-12-01T00:00:00.000Z",
+        "window": {"limit": "4.00", "used": "1.25", "started_at": "2026-11-15T12:00:00.000Z",
+                   "resets_at": "2026-11-15T17:00:00.000Z"}});
+    let parse = |pass: Value| {
+        providers::vercel::parse(
+            &json!({"balance": "95.50", "total_used": "4.50", "token_pass": pass}),
+        )
+    };
+    let with = |key: &str, value: Value| {
+        let mut pass = active.clone();
+        pass[key] = value;
+        parse(pass)
+    };
+    let windows = |usage: &ProviderUsage| -> Vec<(String, f64, Option<String>)> {
+        usage
+            .windows
+            .iter()
+            .map(|window| {
+                (
+                    window.id.clone(),
+                    (window.used_percent * 100.0).round() / 100.0,
+                    window.resets_at.clone(),
+                )
+            })
+            .collect()
+    };
+    let monthly_reset = Some("2026-12-01T00:00:00Z".to_owned());
+
+    let usage = parse(active.clone()).unwrap();
+    assert_eq!(
+        windows(&usage),
+        [("session".into(), 31.25, Some("2026-11-15T17:00:00Z".into()))]
+    );
+    assert_eq!(
+        usage.credits.as_ref().and_then(|credits| credits.balance),
+        Some(12.34)
+    );
+    let granted = with("granted", json!("20.00")).unwrap();
+    assert_eq!(
+        windows(&granted)[1],
+        ("monthly".into(), 38.3, monthly_reset.clone())
+    );
+    // With $1 left for the month, at most 25% of a $4 window is available.
+    assert_eq!(
+        windows(&with("remaining", json!("1.00")).unwrap())[0],
+        ("session".into(), 75.0, monthly_reset.clone())
+    );
+    assert_eq!(windows(&with("remaining", json!("0")).unwrap())[0].1, 100.0);
+    for odd in [json!("-1"), json!(20), json!("private-response")] {
+        assert_eq!(windows(&with("granted", odd).unwrap()).len(), 1);
+    }
+
+    assert_eq!(parse(Value::Null).unwrap_err().kind, ErrorKind::Api);
+    for broken in [
+        with("remaining", json!("-1")),
+        with("resets_at", json!("2026-02-30T00:00:00Z")),
+        with("window", json!({"limit": "private-response", "used": "0"})),
+        parse(json!([])),
+    ] {
+        assert_eq!(broken.unwrap_err().kind, ErrorKind::Parse);
+    }
+}
+
+#[test]
+fn vercel_reads_the_ai_gateway_key_from_opencode_config() {
+    let root = Temp::new();
+    let dir = root.0.join(".config").join("opencode");
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut env = env();
+    env.home = root.0.clone();
+    let mut config = config();
+    config.codex.enabled = false;
+    config.vercel.enabled = true;
+    let token = |env: &Environment| {
+        providers::Vercel
+            .credentials(&config, env)
+            .map(|credential| credential.token)
+    };
+    assert_eq!(token(&env).unwrap_err().kind, ErrorKind::MissingCredentials);
+
+    std::fs::write(
+        dir.join("opencode.json"),
+        r#"{"provider":{"vercel":{"options":{"apiKey":"vck_json"}}}}"#,
+    )
+    .unwrap();
+    assert_eq!(token(&env).unwrap(), "vck_json");
+    std::fs::write(
+        dir.join("opencode.jsonc"),
+        "{\n  // opencode allows comments and trailing commas\n  \"provider\": {\"vercel\": {\"options\": {\"apiKey\": \"vck_jsonc\",},},},\n}\n",
+    )
+    .unwrap();
+    assert_eq!(token(&env).unwrap(), "vck_jsonc");
+    std::fs::write(
+        dir.join("opencode.jsonc"),
+        r#"{"provider":{"vercel":{"options":{"apiKey":"{env:KEY}"}}}}"#,
+    )
+    .unwrap();
+    assert_eq!(token(&env).unwrap_err().kind, ErrorKind::Configuration);
+
+    env.values
+        .insert("AI_GATEWAY_API_KEY".into(), "environment".into());
+    let transport = Mock::new(vec![(
+        200,
+        json!({"token_pass": {"remaining": "3.00", "resets_at": "2026-12-01T00:00:00Z",
+                              "window": {"limit": "4.00", "used": "1.00", "resets_at": null}}}),
+    )]);
+    let snapshot = collect(&config, &env, &UsageSnapshot::default(), &transport, now());
+    assert_eq!(snapshot.platforms["vercel"].windows[0].used_percent, 25.0);
+    let requests = transport.requests.lock().unwrap();
+    assert_eq!(requests[0].0, "https://ai-gateway.vercel.sh/v1/credits");
     assert_eq!(requests[0].1["Authorization"], "Bearer environment");
 }
