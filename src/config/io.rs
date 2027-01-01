@@ -31,6 +31,9 @@ pub fn config_dir() -> PathBuf {
     if let Ok(dir) = std::env::var("XDG_CONFIG_HOME") {
         return PathBuf::from(dir).join(app_dir_name());
     }
+    if cfg!(test) {
+        return unit_test_home("config").join(app_dir_name());
+    }
     platform_config_dir()
 }
 
@@ -38,7 +41,15 @@ pub fn state_dir() -> PathBuf {
     if let Ok(dir) = std::env::var("XDG_STATE_HOME") {
         return PathBuf::from(dir).join(app_dir_name());
     }
+    if cfg!(test) {
+        return unit_test_home("state").join(app_dir_name());
+    }
     platform_state_dir()
+}
+
+/// Keeps unit tests out of the real herdr-dev dirs; fixed so child test processes agree.
+fn unit_test_home(kind: &str) -> PathBuf {
+    std::env::temp_dir().join("herdr-unit-test-home").join(kind)
 }
 
 #[cfg(windows)]

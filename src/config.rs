@@ -84,6 +84,10 @@ pub(crate) fn app_dir_name() -> &'static str {
     io::app_dir_name()
 }
 
+/// The one lock for tests that change process-wide environment variables, such as
+/// `XDG_CONFIG_HOME`, `XDG_STATE_HOME` or `APPDATA`. Under `cargo test` all tests share one
+/// process, so a second lock lets a test redirect these while another test writes through
+/// them, and the write lands in the developer's real config or state directory.
 #[cfg(test)]
 pub(crate) fn test_config_env_lock() -> &'static std::sync::Mutex<()> {
     static LOCK: std::sync::OnceLock<std::sync::Mutex<()>> = std::sync::OnceLock::new();

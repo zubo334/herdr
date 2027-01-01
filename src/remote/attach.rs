@@ -3704,6 +3704,14 @@ mod tests {
                 crate::platform::process_exists(descendant),
                 "{mode}: cleanup waited for or killed the independent holder"
             );
+            // interprocess#111: both pipe ends live in this process. Dropped normally, the
+            // written client queues behind the server end's flush, which waits for this client,
+            // and no later pipe in the test binary is ever closed.
+            #[cfg(windows)]
+            {
+                let crate::ipc::LocalStream::NamedPipe(pipe) = &client;
+                pipe.inner().assume_flushed();
+            }
         }
     }
 
