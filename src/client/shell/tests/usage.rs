@@ -186,6 +186,30 @@ fn retained_quota_displays_its_original_success_time() {
 }
 
 #[test]
+fn long_errors_wrap_within_the_usage_column() {
+    let mut state = ClientShellState::new(ClientShellConfig::from_config(&Config::default()));
+    state.usage_column_collapsed = false;
+    state.set_endpoint_snapshot_for_generation(&ClientEndpointId::Local, 1, Box::new(snapshot()));
+    state.set_pane_surface(surface());
+    let mut value = projection(1, "Z.AI");
+    let usage = value.usage.platforms.get_mut("zai").unwrap();
+    usage.windows.clear();
+    usage.error = Some(herdr_usage::UsageError::new(
+        herdr_usage::ErrorKind::Api,
+        "Z.AI rejected the quota request; check the API key and plan",
+    ));
+    state.set_endpoint_usage(&ClientEndpointId::Local, 1, value);
+    let frame = state.compose(120, 30).unwrap();
+    let text = frame
+        .cells
+        .iter()
+        .map(|cell| cell.symbol.as_str())
+        .collect::<String>();
+    assert!(text.contains("Z.AI rejected the quota"));
+    assert!(text.contains("and plan"));
+}
+
+#[test]
 fn every_visible_limit_shows_its_own_reset_time() {
     let mut state = ClientShellState::new(ClientShellConfig::from_config(&Config::default()));
     state.usage_column_collapsed = false;

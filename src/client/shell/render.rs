@@ -599,7 +599,7 @@ fn render_account_usage(
     offset: time::UtcOffset,
     config: &ClientShellConfig,
 ) {
-    use crate::usage::presentation::{local_time, UsageRowLayout};
+    use crate::usage::presentation::{local_time, wrapped_text, UsageRowLayout};
     let mut row = inner.y.saturating_add(1);
     let quota_layout = UsageRowLayout::new(inner.width.into(), 1, 8, 120);
     for usage in snapshot.platforms.values() {
@@ -654,15 +654,14 @@ fn render_account_usage(
             }
         }
         if let Some(error) = &usage.error {
-            line(
-                &format!(
-                    " {}{}",
-                    if usage.has_data() { "Stale: " } else { "" },
-                    error.message
-                ),
-                config.palette.yellow,
-                false,
+            let message = format!(
+                "{}{}",
+                if usage.has_data() { "Stale: " } else { "" },
+                error.message
             );
+            for part in wrapped_text(&message, usize::from(inner.width).saturating_sub(1)) {
+                line(&format!(" {part}"), config.palette.yellow, false);
+            }
             if let Some(updated) = &usage.updated_at {
                 line(
                     &format!(" Data from {}", local_time(updated, offset)),

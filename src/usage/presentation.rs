@@ -77,6 +77,40 @@ fn clipped_text(text: &str, cells: usize) -> String {
         .collect()
 }
 
+/// Wraps at spaces; a word wider than a whole line is split between graphemes.
+pub(crate) fn wrapped_text(text: &str, cells: usize) -> Vec<String> {
+    let cells = cells.max(1);
+    let mut lines = Vec::new();
+    let mut line = String::new();
+    let mut used = 0;
+    for word in text.split_whitespace() {
+        if used > 0 && used + 1 + UnicodeWidthStr::width(word) > cells {
+            lines.push(std::mem::take(&mut line));
+            used = 0;
+        }
+        if used > 0 {
+            line.push(' ');
+            used += 1;
+        }
+        for grapheme in word
+            .graphemes(true)
+            .filter(|grapheme| !grapheme.chars().any(char::is_control))
+        {
+            let width = UnicodeWidthStr::width(grapheme);
+            if used > 0 && used + width > cells {
+                lines.push(std::mem::take(&mut line));
+                used = 0;
+            }
+            line.push_str(grapheme);
+            used += width;
+        }
+    }
+    if !line.is_empty() {
+        lines.push(line);
+    }
+    lines
+}
+
 pub(crate) fn local_time(iso: &str, offset: time::UtcOffset) -> String {
     time::OffsetDateTime::parse(iso, &time::format_description::well_known::Rfc3339)
         .ok()
@@ -167,6 +201,25 @@ pub(crate) fn details(usage: &ProviderUsage, offset: time::UtcOffset) -> Vec<Str
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn wrapped_text_keeps_every_word_within_the_width() {
+        let message = "Z.AI rejected the quota request; check the API key and plan";
+        for cells in 1..=70 {
+            let lines = wrapped_text(message, cells);
+            assert!(lines
+                .iter()
+                .all(|line| UnicodeWidthStr::width(line.as_str()) <= cells));
+            assert_eq!(lines.concat().replace(' ', ""), message.replace(' ', ""));
+        }
+        assert_eq!(
+            wrapped_text("check the API key", 9),
+            ["check the", "API key"]
+        );
+        assert_eq!(wrapped_text("abcdefghij", 4), ["abcd", "efgh", "ij"]);
+        assert_eq!(wrapped_text("認証に失敗", 4), ["認証", "に失", "敗"]);
+        assert!(wrapped_text(" \n ", 10).is_empty());
+    }
+
     #[test]
     fn reset_dates_handle_half_and_quarter_hour_offsets_with_day_carry() {
         let offset = time::UtcOffset::from_hms(5, 45, 0).unwrap();
