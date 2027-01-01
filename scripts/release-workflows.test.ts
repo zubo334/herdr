@@ -71,7 +71,7 @@ describe("fork workflow boundaries", () => {
     expect(ci.jobs["conventional-commits"].if).toContain("github.repository == 'herdrdev/herdr'");
     expect(ci.jobs.check.if).toBeUndefined();
     expect(ci.jobs.check.strategy.matrix.include.map((entry: any) => entry.os))
-      .toEqual(["ubuntu-latest", "macos-latest", "windows-latest"]);
+      .toEqual(["ubuntu-latest", "macos-latest", "windows-2022"]);
     expect(ci.jobs["windows-conpty-package"].if).toBeUndefined();
     expect(ci.env.HERDR_USAGE_DISABLED).toBe("1");
   });
